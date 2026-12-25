@@ -1,0 +1,41 @@
+from typing import Literal
+from pydantic import BaseModel, Field
+
+ParamKind = Literal[
+    "positional_only",
+    "positional_or_keyword",
+    "var_positional",
+    "keyword_only",
+    "var_keyword",
+]
+
+
+class ParamMeta(BaseModel):
+    name: str
+    kind: ParamKind
+    annotation: str | None = None
+    default: str | None = None
+
+
+class FunctionMeta(BaseModel):
+    name: str
+    qualname: str
+    file_path: str
+    lineno: int
+    end_lineno: int
+    is_async: bool = False
+    is_method: bool = False
+    params: list[ParamMeta] = Field(default_factory=list)
+    return_annotation: str | None = None
+    docstring: str | None = None
+    source: str
+
+    @property
+    def documentable_param_names(self) -> list[str]:
+        """Return parameter names expected in docstrings (excluding self/cls on methods)."""
+        names: list[str] = []
+        for idx, param in enumerate(self.params):
+            if self.is_method and idx == 0 and param.name in {"self", "cls"}:
+                continue
+            names.append(param.name)
+        return names
