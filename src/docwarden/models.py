@@ -1,4 +1,5 @@
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 ParamKind = Literal[
@@ -8,6 +9,8 @@ ParamKind = Literal[
     "keyword_only",
     "var_keyword",
 ]
+
+DriftIssueType = Literal["missing_docstring", "missing_param", "extra_param"]
 
 
 class ParamMeta(BaseModel):
@@ -39,3 +42,12 @@ class FunctionMeta(BaseModel):
                 continue
             names.append(param.name)
         return names
+
+
+class DriftIssue(BaseModel):
+    file_path: str
+    function_name: str
+    lineno: int
+    issue_type: DriftIssueType
+    param_name: str | None = None
+    message: str

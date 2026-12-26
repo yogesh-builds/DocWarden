@@ -1,6 +1,5 @@
 from docwarden.core.ast_analyzer import analyze_source
 
-
 SAMPLE_CODE = '''
 def simple_add(a: int, b: int = 5) -> int:
     """Add two numbers."""
