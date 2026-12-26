@@ -1,3 +1,4 @@
+import inspect
 import re
 
 import ollama
@@ -13,16 +14,21 @@ SYSTEM_PROMPT = (
 
 
 def clean_docstring_output(raw: str) -> str:
-    """Strip markdown code fences and surrounding triple quotes from LLM output."""
+    """Strip markdown fences, echoed function headers, and surrounding triple quotes."""
     text = raw.strip()
-    # Remove opening/closing markdown fences if the model included them
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
     text = text.strip()
 
+    # If the local LLM echoed `def foo(...):` before the docstring, extract the inner block
+    if re.match(r"^(?:async\s+)?def\s+", text):
+        match = re.search(r'("""|\'\'\')(.*?)\1', text, flags=re.DOTALL)
+        if match:
+            return inspect.cleandoc(match.group(2))
+
     for quote in ('"""', "'''"):
         if text.startswith(quote) and text.endswith(quote) and len(text) >= 6:
-            text = text[3:-3].strip()
+            return inspect.cleandoc(text[3:-3])
     return text
 
 

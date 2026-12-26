@@ -1,3 +1,4 @@
+from collections import defaultdict
 from pathlib import Path
 
 import typer
@@ -6,12 +7,14 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
 
+from docwarden.core.docs_builder import build_mkdocs_site
 from docwarden.core.drift_detector import detect_path_drift
 from docwarden.core.git_analyzer import (
     generate_changelog_markdown,
     get_file_git_context,
 )
 from docwarden.core.llm_engine import OllamaEngine
+from docwarden.core.patcher import patch_file
 from docwarden.core.validator import generate_and_validate
 
 app = typer.Typer(
@@ -62,8 +65,9 @@ def generate(
     path: str = typer.Argument(".", help="Path to Python file or directory."),
     model: str = typer.Option("qwen2.5-coder:3b", "--model", "-m", help="Local Ollama model name."),
     limit: int = typer.Option(3, "--limit", "-l", help="Max drifted functions to process (0 = all)."),
+    write: bool = typer.Option(False, "--write", "-w", help="Write accepted docstrings back into .py files."),
 ):
-    """Generate and validate docstrings for drifted functions using local Ollama (preview mode)."""
+    """Generate and validate docstrings for drifted functions using local Ollama."""
     functions, issues = detect_path_drift(path)
     drifted_keys = {(i.file_path, i.function_name, i.lineno) for i in issues}
     targets = [fn for fn in functions if (fn.file_path, fn.qualname, fn.lineno) in drifted_keys]
@@ -77,6 +81,7 @@ def generate(
 
     engine = OllamaEngine(model=model)
     git_context_cache: dict[str, str | None] = {}
+    updates_by_file: dict[str, dict[int, str]] = defaultdict(dict)
     passed_1 = 0
     passed_2 = 0
     failed = 0
@@ -100,8 +105,20 @@ def generate(
             failed += 1
             status = f"[bold red]REJECTED (still hallucinated {result.hallucinated_params_attempt_2})[/bold red]"
 
+        if result.accepted and result.new_docstring:
+            updates_by_file[fn.file_path][fn.lineno] = result.new_docstring
+
         body = result.new_docstring or "(No valid docstring accepted)"
         console.print(Panel(body, title=f"{fn.qualname} — {status}", border_style="blue"))
+
+    if write and updates_by_file:
+        patched_files = 0
+        for file_path, file_updates in updates_by_file.items():
+            if patch_file(file_path, file_updates):
+                patched_files += 1
+        console.print(f"\n[bold green]Patched {patched_files} file(s) on disk.[/bold green]")
+    elif not write and updates_by_file:
+        console.print("\n[dim]Preview mode: re-run with --write to apply accepted docstrings.[/dim]")
 
     console.print(
         f"\n[bold]Summary ({model}):[/bold] "
@@ -124,6 +141,18 @@ def changelog(
         console.print(f"[bold green]Wrote changelog to[/bold green] {out_path}")
     else:
         console.print(Markdown(md))
+
+
+@app.command()
+def docs(
+    source: str = typer.Argument(".", help="Path to Python source directory."),
+    output: str = typer.Option(".", "--output", "-o", help="Output directory for mkdocs.yml and docs/."),
+    site_name: str = typer.Option("DocWarden Docs", "--site-name", help="Title for the MkDocs site."),
+):
+    """Generate an MkDocs documentation site (mkdocs.yml, API pages, and changelog)."""
+    written = build_mkdocs_site(source_path=source, output_dir=output, site_name=site_name)
+    console.print(f"[bold green]Generated {len(written)} MkDocs file(s)[/bold green] in '{output}'.")
+    console.print("[dim]Run 'mkdocs serve' inside the output directory to preview the site.[/dim]")
 
 
 @app.command()
