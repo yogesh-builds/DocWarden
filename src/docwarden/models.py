@@ -51,3 +51,22 @@ class DriftIssue(BaseModel):
     issue_type: DriftIssueType
     param_name: str | None = None
     message: str
+
+class ValidationResult(BaseModel):
+    is_valid: bool
+    hallucinated_params: list[str] = Field(default_factory=list)
+    missing_params: list[str] = Field(default_factory=list)
+
+
+class GenerationResult(BaseModel):
+    file_path: str
+    function_name: str
+    lineno: int
+    model_name: str
+    old_docstring: str | None = None
+    new_docstring: str | None = None
+    attempt_1_valid: bool
+    attempt_2_valid: bool | None = None
+    hallucinated_params_attempt_1: list[str] = Field(default_factory=list)
+    hallucinated_params_attempt_2: list[str] = Field(default_factory=list)
+    accepted: bool

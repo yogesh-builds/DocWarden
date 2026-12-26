@@ -1,8 +1,11 @@
 import typer
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
 from docwarden.core.drift_detector import detect_path_drift
+from docwarden.core.llm_engine import OllamaEngine
+from docwarden.core.validator import generate_and_validate
 
 app = typer.Typer(
     name="docwarden",
@@ -27,7 +30,9 @@ def check(path: str = typer.Argument(".", help="Path to Python file or directory
         )
         raise typer.Exit(code=0)
 
-    table = Table(title=f"DocWarden Drift Report ({len(issues)} issue(s) across {len(functions)} function(s))")
+    table = Table(
+        title=f"DocWarden Drift Report ({len(issues)} issue(s) across {len(functions)} function(s))"
+    )
     table.add_column("File:Line", style="cyan")
     table.add_column("Function", style="magenta")
     table.add_column("Issue", style="yellow")
@@ -43,6 +48,52 @@ def check(path: str = typer.Argument(".", help="Path to Python file or directory
 
     console.print(table)
     raise typer.Exit(code=1)
+
+
+@app.command()
+def generate(
+    path: str = typer.Argument(".", help="Path to Python file or directory."),
+    model: str = typer.Option("qwen2.5-coder:3b", "--model", "-m", help="Local Ollama model name."),
+    limit: int = typer.Option(3, "--limit", "-l", help="Max drifted functions to process (0 = all)."),
+):
+    """Generate and validate docstrings for drifted functions using local Ollama (preview mode)."""
+    functions, issues = detect_path_drift(path)
+    drifted_keys = {(i.file_path, i.function_name, i.lineno) for i in issues}
+    targets = [fn for fn in functions if (fn.file_path, fn.qualname, fn.lineno) in drifted_keys]
+
+    if not targets:
+        console.print(f"[bold green]OK:[/bold green] No drifted functions found in '{path}'.")
+        raise typer.Exit(code=0)
+
+    if limit > 0:
+        targets = targets[:limit]
+
+    engine = OllamaEngine(model=model)
+    passed_1 = 0
+    passed_2 = 0
+    failed = 0
+
+    for fn in targets:
+        console.print(f"\n[cyan]Generating for[/cyan] [bold]{fn.qualname}[/bold] ({fn.file_path}:{fn.lineno})...")
+        result = generate_and_validate(fn, engine)
+
+        if result.attempt_1_valid:
+            passed_1 += 1
+            status = "[bold green]PASS (Attempt 1)[/bold green]"
+        elif result.accepted:
+            passed_2 += 1
+            status = f"[bold yellow]FIXED (Attempt 2 — caught {result.hallucinated_params_attempt_1})[/bold yellow]"
+        else:
+            failed += 1
+            status = f"[bold red]REJECTED (still hallucinated {result.hallucinated_params_attempt_2})[/bold red]"
+
+        body = result.new_docstring or "(No valid docstring accepted)"
+        console.print(Panel(body, title=f"{fn.qualname} — {status}", border_style="blue"))
+
+    console.print(
+        f"\n[bold]Summary ({model}):[/bold] "
+        f"{passed_1} passed 1st try | {passed_2} fixed on retry | {failed} rejected"
+    )
 
 
 @app.command()
