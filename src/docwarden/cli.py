@@ -156,6 +156,17 @@ def docs(
 
 
 @app.command()
+def ui(
+    host: str = typer.Option("127.0.0.1", "--host", help="Host interface to bind."),
+    port: int = typer.Option(8000, "--port", "-p", help="Port to serve the local API and dashboard."),
+):
+    """Launch the local DocWarden web dashboard and REST API."""
+    import uvicorn
+
+    console.print(f"[bold cyan]DocWarden UI[/bold cyan] running at http://{host}:{port}")
+    uvicorn.run("docwarden.web.server:app", host=host, port=port, reload=False)
+
+@app.command()
 def version():
     """Show the current DocWarden version."""
     console.print("docwarden v0.1.0")
