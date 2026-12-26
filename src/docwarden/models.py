@@ -12,6 +12,8 @@ ParamKind = Literal[
 
 DriftIssueType = Literal["missing_docstring", "missing_param", "extra_param"]
 
+CommitCategory = Literal["feat", "fix", "refactor", "docs", "other"]
+
 
 class ParamMeta(BaseModel):
     name: str
@@ -52,6 +54,7 @@ class DriftIssue(BaseModel):
     param_name: str | None = None
     message: str
 
+
 class ValidationResult(BaseModel):
     is_valid: bool
     hallucinated_params: list[str] = Field(default_factory=list)
@@ -70,3 +73,13 @@ class GenerationResult(BaseModel):
     hallucinated_params_attempt_1: list[str] = Field(default_factory=list)
     hallucinated_params_attempt_2: list[str] = Field(default_factory=list)
     accepted: bool
+
+
+class CommitInfo(BaseModel):
+    hash: str
+    short_hash: str
+    date: str
+    author: str
+    subject: str
+    category: CommitCategory
+    modified_files: list[str] = Field(default_factory=list)

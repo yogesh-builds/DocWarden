@@ -1,9 +1,16 @@
+from pathlib import Path
+
 import typer
 from rich.console import Console
+from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
 
 from docwarden.core.drift_detector import detect_path_drift
+from docwarden.core.git_analyzer import (
+    generate_changelog_markdown,
+    get_file_git_context,
+)
 from docwarden.core.llm_engine import OllamaEngine
 from docwarden.core.validator import generate_and_validate
 
@@ -69,13 +76,19 @@ def generate(
         targets = targets[:limit]
 
     engine = OllamaEngine(model=model)
+    git_context_cache: dict[str, str | None] = {}
     passed_1 = 0
     passed_2 = 0
     failed = 0
 
     for fn in targets:
-        console.print(f"\n[cyan]Generating for[/cyan] [bold]{fn.qualname}[/bold] ({fn.file_path}:{fn.lineno})...")
-        result = generate_and_validate(fn, engine)
+        if fn.file_path not in git_context_cache:
+            git_context_cache[fn.file_path] = get_file_git_context(fn.file_path)
+
+        console.print(
+            f"\n[cyan]Generating for[/cyan] [bold]{fn.qualname}[/bold] ({fn.file_path}:{fn.lineno})..."
+        )
+        result = generate_and_validate(fn, engine, git_context=git_context_cache[fn.file_path])
 
         if result.attempt_1_valid:
             passed_1 += 1
@@ -94,6 +107,23 @@ def generate(
         f"\n[bold]Summary ({model}):[/bold] "
         f"{passed_1} passed 1st try | {passed_2} fixed on retry | {failed} rejected"
     )
+
+
+@app.command()
+def changelog(
+    path: str = typer.Argument(".", help="Path inside a Git repository."),
+    limit: int = typer.Option(50, "--limit", "-l", help="Maximum number of recent commits to include."),
+    output: str | None = typer.Option(None, "--output", "-o", help="Optional file path to write CHANGELOG.md."),
+):
+    """Generate a Markdown changelog from Git commit history."""
+    md = generate_changelog_markdown(path, max_commits=limit)
+
+    if output:
+        out_path = Path(output)
+        out_path.write_text(md, encoding="utf-8")
+        console.print(f"[bold green]Wrote changelog to[/bold green] {out_path}")
+    else:
+        console.print(Markdown(md))
 
 
 @app.command()
