@@ -1,0 +1,173 @@
+{
+  "model": "qwen2.5-coder:3b",
+  "total_functions": 420,
+  "passed_attempt_1": 410,
+  "fixed_on_retry": 1,
+  "rejected": 9,
+  "attempt_1_hallucination_pct": 2.38,
+  "final_hallucination_pct": 2.14,
+  "repos": [
+    {
+      "repo": "requests",
+      "total_functions": 140,
+      "passed_attempt_1": 132,
+      "fixed_on_retry": 0,
+      "rejected": 8,
+      "attempt_1_hallucination_pct": 5.71,
+      "final_hallucination_pct": 5.71,
+      "elapsed_seconds": 1790.4,
+      "sample_catches": [
+        {
+          "function": "request",
+          "caught_attempt_1": [
+            "allow_redirects",
+            "auth",
+            "cert",
+            "cookies",
+            "data",
+            "files",
+            "headers",
+            "json",
+            "params",
+            "proxies",
+            "stream",
+            "timeout",
+            "verify"
+          ],
+          "still_hallucinated_attempt_2": [
+            "allow_redirects",
+            "auth",
+            "cert",
+            "cookies",
+            "data",
+            "files",
+            "headers",
+            "json",
+            "params",
+            "proxies",
+            "stream",
+            "timeout",
+            "verify"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "get",
+          "caught_attempt_1": [
+            "\\*\\*kwargs"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "options",
+          "caught_attempt_1": [
+            "\\*\\*kwargs"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "head",
+          "caught_attempt_1": [
+            "\\*\\*kwargs"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "post",
+          "caught_attempt_1": [
+            "\\*\\*kwargs"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "put",
+          "caught_attempt_1": [
+            "\\*\\*kwargs",
+            "json"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs",
+            "json"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "patch",
+          "caught_attempt_1": [
+            "\\*\\*kwargs",
+            "json"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs",
+            "json"
+          ],
+          "fixed_on_retry": false
+        },
+        {
+          "function": "delete",
+          "caught_attempt_1": [
+            "\\*\\*kwargs"
+          ],
+          "still_hallucinated_attempt_2": [
+            "\\*\\*kwargs"
+          ],
+          "fixed_on_retry": false
+        }
+      ]
+    },
+    {
+      "repo": "click",
+      "total_functions": 140,
+      "passed_attempt_1": 139,
+      "fixed_on_retry": 0,
+      "rejected": 1,
+      "attempt_1_hallucination_pct": 0.71,
+      "final_hallucination_pct": 0.71,
+      "elapsed_seconds": 1079.3,
+      "sample_catches": [
+        {
+          "function": "Environment.__init__",
+          "caught_attempt_1": [
+            "home",
+            "verbose"
+          ],
+          "still_hallucinated_attempt_2": [
+            "verbose"
+          ],
+          "fixed_on_retry": false
+        }
+      ]
+    },
+    {
+      "repo": "flask",
+      "total_functions": 140,
+      "passed_attempt_1": 139,
+      "fixed_on_retry": 1,
+      "rejected": 0,
+      "attempt_1_hallucination_pct": 0.71,
+      "final_hallucination_pct": 0.0,
+      "elapsed_seconds": 1961.6,
+      "sample_catches": [
+        {
+          "function": "ScriptInfo.__init__",
+          "caught_attempt_1": [
+            "data"
+          ],
+          "fixed_on_retry": true
+        }
+      ]
+    }
+  ]
+}

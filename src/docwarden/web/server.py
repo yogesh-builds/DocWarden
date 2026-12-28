@@ -1,7 +1,7 @@
-import ollama
 from collections import defaultdict
 from pathlib import Path
 
+import ollama
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
