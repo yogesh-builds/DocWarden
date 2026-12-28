@@ -1,3 +1,4 @@
+import ollama
 from collections import defaultdict
 from pathlib import Path
 
@@ -91,14 +92,25 @@ def create_app(db_path: str | Path = ".docwarden/state.db") -> FastAPI:
         updates_by_file: dict[str, dict[int, str]] = defaultdict(dict)
         results = []
 
-        for fn in targets:
-            if fn.file_path not in git_cache:
-                git_cache[fn.file_path] = get_file_git_context(fn.file_path)
-            res = generate_and_validate(fn, engine, git_context=git_cache[fn.file_path])
-            results.append(res)
-            if res.accepted and res.new_docstring:
-                updates_by_file[fn.file_path][fn.lineno] = res.new_docstring
-
+        try:
+            for fn in targets:
+                if fn.file_path not in git_cache:
+                    git_cache[fn.file_path] = get_file_git_context(fn.file_path)
+                res = generate_and_validate(fn, engine, git_context=git_cache[fn.file_path])
+                results.append(res)
+                if res.accepted and res.new_docstring:
+                    updates_by_file[fn.file_path][fn.lineno] = res.new_docstring
+        except ConnectionError:
+            raise HTTPException(
+                status_code=503,
+                detail="Cannot connect to local Ollama. Start Ollama (`ollama serve`) and try again.",
+            )
+        except ollama.ResponseError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ollama error for model '{req.model}': {exc.error}",
+            )
+        
         patched_files = 0
         if req.write and updates_by_file:
             for file_path, file_updates in updates_by_file.items():
